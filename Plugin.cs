@@ -1,16 +1,17 @@
 ﻿using BepInEx;
 using BepInEx.Logging;
+using EFT.Communications;
+using LootInstantSearch.Patches;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using LootInstantSearch.Patches;
 
 namespace LootInstantSearch
 {
     // first string below is your plugin's GUID, it MUST be unique to any other mod. Read more about it in BepInEx docs. Be sure to update it if you copy this project.
-    [BepInPlugin("com.wizard.lootinstantsearch", "Wizard.LootInstantSearch", "1.0.4")]
+    [BepInPlugin("com.wizard.lootinstantsearch", "Wizard.LootInstantSearch", "1.0.5")]
     public class Plugin : BaseUnityPlugin
     {
         public static ManualLogSource LogSource;
@@ -41,7 +42,7 @@ namespace LootInstantSearch
                 return ex;
             }
 
-            NotificationManagerClass.DisplayWarningNotification(
+            NotificationManager.DisplayWarningNotification(
                 $"Seion.Iof thew an exception. Perhaps version incompatibility? Exception: {ex.Message}",
                 duration: EFT.Communications.ENotificationDurationType.Infinite
                 );

@@ -18,15 +18,15 @@ namespace LootInstantSearch.Patches
         protected override MethodBase GetTargetMethod()
         {   
             
-            return AccessTools.Method(typeof(PlayerSearchControllerClass), nameof(PlayerSearchControllerClass.IsItemKnown));
+            return AccessTools.Method(typeof(ActiveSearchController), nameof(ActiveSearchController.IsItemKnown));
         }
 
         [PatchPrefix]
-        static void Prefix(PlayerSearchControllerClass __instance, Item item)
+        static void Prefix(ActiveSearchController __instance, Item item)
         {
-            if (__instance == null || __instance.HashSet_1 == null) return;
+            if (__instance == null || __instance._searchedItems == null) return;
 
-            if(!__instance.HashSet_1.Contains(item))
+            if(!__instance._searchedItems.Contains(item))
             {
                 __instance.SetItemAsKnown(item, true);                    
             } 
@@ -37,13 +37,13 @@ namespace LootInstantSearch.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(SearchableView), nameof(SearchableView.method_2));
+            return AccessTools.Method(typeof(SearchableView), nameof(SearchableView.UpdateSearchState));
         }
 
         [PatchPrefix]
-        static void Prefix(SearchableView __instance, IPlayerSearchController ___iplayerSearchController_0, SearchableItemItemClass ___searchableItemItemClass)
+        static void Prefix(SearchableView __instance, IPlayerSearchController ____searchController, SearchableItem ____item)
         {
-            ___iplayerSearchController_0.SetItemAsKnown(___searchableItemItemClass, false);
+            ____searchController.SetItemAsKnown(____item, false);
         }
     }
 
@@ -55,10 +55,10 @@ namespace LootInstantSearch.Patches
         }
 
         [PatchPostfix]
-        static void Postfix(SearchableView __instance, PlayerSearchControllerClass ___iplayerSearchController_0)
+        static void Postfix(SearchableView __instance, PlayerSearchController ____searchController)
         {
-            if (__instance != null && ___iplayerSearchController_0 != null){
-                __instance.method_3();
+            if (__instance != null && ____searchController != null){
+                __instance.CG_Start();
             }
         }
     }
@@ -67,7 +67,7 @@ namespace LootInstantSearch.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GClass2235), nameof(GClass2235.ContainsUnknownItems));
+            return AccessTools.Method(typeof(PlayerSearchController), nameof(PlayerSearchController.ContainsUnknownItems));
         }
 
         [PatchPrefix]
@@ -83,13 +83,13 @@ namespace LootInstantSearch.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GClass2235), nameof(GClass2235.SearchContents));
+            return AccessTools.Method(typeof(PlayerSearchController), nameof(PlayerSearchController.SearchContents));
         }
 
         [PatchPrefix]
-        static void Prefix(GClass2235 __instance, SearchableItemItemClass searchableItem)
+        static void Prefix(PlayerSearchController __instance, SearchableItem searchableItem)
         {
-            if (!__instance.HashSet_0.Contains(searchableItem)) 
+            if (!__instance._searchedItems.Contains(searchableItem)) 
             {
                 __instance.SetItemAsSearched(searchableItem);
             }
@@ -102,11 +102,11 @@ namespace LootInstantSearch.Patches
         protected override MethodBase GetTargetMethod()
         {
 
-            return AccessTools.Method(typeof(PlayerSearchControllerClass), nameof(PlayerSearchControllerClass.SetItemAsKnown));
+            return AccessTools.Method(typeof(ActiveSearchController), nameof(ActiveSearchController.SetItemAsKnown));
         }
 
         [PatchPrefix]
-        static bool Prefix(PlayerSearchControllerClass __instance, Item item)
+        static bool Prefix(ActiveSearchController __instance, Item item)
         {
             /*if (__instance.hashSet_2.Contains(item))
             {
@@ -115,10 +115,10 @@ namespace LootInstantSearch.Patches
             __instance.hashSet_2.Add(item);
             return true;*/
 
-            if (__instance.method_4(item))
+            if (__instance.DiscoverItem(item))
             {
-                GClass2234 gClass2234 = __instance as GClass2234;
-                gClass2234.method_1(item);
+                SearchController searchController = __instance as SearchController;
+                searchController.InvokeItemFound(item);
             }
 
             return false;
