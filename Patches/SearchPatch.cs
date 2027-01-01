@@ -1,49 +1,44 @@
-﻿using EFT;
+﻿using System.Reflection;
+using EFT;
 using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
-
+using SPTushonka.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace LootInstantSearch.Patches
 {
     internal class SearchPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
-        {   
-            
-            return AccessTools.Method(typeof(PlayerSearchControllerClass), nameof(PlayerSearchControllerClass.IsItemKnown));
+        {
+            return AccessTools.Method(typeof(ActiveSearchController), nameof(ActiveSearchController.IsItemKnown));
         }
 
         [PatchPrefix]
-        static void Prefix(PlayerSearchControllerClass __instance, Item item)
+        static void Prefix(ActiveSearchController __instance, Item item)
         {
-            if (__instance == null || __instance.HashSet_1 == null) return;
+            if (__instance == null || __instance._searchedItems == null) return;
 
-            if(!__instance.HashSet_1.Contains(item))
             {
-                __instance.SetItemAsKnown(item, true);                    
-            } 
+                __instance.SetItemAsKnown(item, true);
+            }
         }
     }
 
-    internal class SearchPatch2 : ModulePatch 
+    internal class SearchPatch2 : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(SearchableView), nameof(SearchableView.method_2));
+            return AccessTools.Method(typeof(SearchableView), nameof(SearchableView.UpdateSearchState));
         }
 
         [PatchPrefix]
-        static void Prefix(SearchableView __instance, IPlayerSearchController ___iplayerSearchController_0, SearchableItemItemClass ___searchableItemItemClass)
+        static void Prefix(SearchableView __instance)
         {
-            ___iplayerSearchController_0.SetItemAsKnown(___searchableItemItemClass, false);
+            if (__instance == null || __instance._searchController == null || __instance._item == null) return;
+
+            __instance._searchController.SetItemAsKnown(__instance._item, false);
         }
     }
 
@@ -55,19 +50,20 @@ namespace LootInstantSearch.Patches
         }
 
         [PatchPostfix]
-        static void Postfix(SearchableView __instance, PlayerSearchControllerClass ___iplayerSearchController_0)
+        static void Postfix(SearchableView __instance)
         {
-            if (__instance != null && ___iplayerSearchController_0 != null){
-                __instance.method_3();
+            if (__instance != null && __instance._searchController != null)
+            {
+                __instance._searchController.SearchContents(__instance._item);
             }
         }
     }
 
-    internal class SearchPatch4 : ModulePatch  
+    internal class SearchPatch4 : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GClass2235), nameof(GClass2235.ContainsUnknownItems));
+            return AccessTools.Method(typeof(PlayerSearchController), nameof(PlayerSearchController.ContainsUnknownItems));
         }
 
         [PatchPrefix]
@@ -76,49 +72,43 @@ namespace LootInstantSearch.Patches
             __result = false;
             return false;
         }
-
     }
 
-    internal class SearchPatch5 : ModulePatch 
+    internal class SearchPatch5 : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GClass2235), nameof(GClass2235.SearchContents));
+            return AccessTools.Method(typeof(PlayerSearchController), nameof(PlayerSearchController.SearchContents));
         }
 
         [PatchPrefix]
-        static void Prefix(GClass2235 __instance, SearchableItemItemClass searchableItem)
+        static void Prefix(PlayerSearchController __instance, SearchableItem searchableItem)
         {
-            if (!__instance.HashSet_0.Contains(searchableItem)) 
+            if (__instance == null || __instance._searchedItems == null) return;
+
+            if (!__instance._searchedItems.Contains(searchableItem))
             {
                 __instance.SetItemAsSearched(searchableItem);
             }
         }
     }
 
-    //optimization for patch2
     internal class SearchPatch6 : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-
-            return AccessTools.Method(typeof(PlayerSearchControllerClass), nameof(PlayerSearchControllerClass.SetItemAsKnown));
+            return AccessTools.Method(typeof(ActiveSearchController), nameof(ActiveSearchController.SetItemAsKnown));
         }
 
         [PatchPrefix]
-        static bool Prefix(PlayerSearchControllerClass __instance, Item item)
+        static bool Prefix(ActiveSearchController __instance, Item item)
         {
-            /*if (__instance.hashSet_2.Contains(item))
+            if (__instance != null && __instance.DiscoverItem(item))
             {
-                return false;
-            }
-            __instance.hashSet_2.Add(item);
-            return true;*/
-
-            if (__instance.method_4(item))
-            {
-                GClass2234 gClass2234 = __instance as GClass2234;
-                gClass2234.method_1(item);
+                if (__instance is SearchController searchController)
+                {
+                    searchController.InvokeItemFound(item);
+                }
             }
 
             return false;
@@ -129,14 +119,13 @@ namespace LootInstantSearch.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-
-            return AccessTools.Method(typeof(SkillManager), nameof(SkillManager.method_2));
+            return AccessTools.Method(typeof(SkillManager), nameof(SkillManager.CreateMental));
         }
 
         [PatchPostfix]
         static void Postfix(SkillManager __instance)
         {
-            __instance.AttentionEliteLuckySearch.Elite(0f).PerLevel(0f);
+            __instance?.AttentionEliteLuckySearch?.Elite(0f).PerLevel(0f);
         }
     }
 }
